@@ -29,3 +29,11 @@ Both showcases use [shared/incompris-favicon.ico](shared/incompris-favicon.ico),
 The expanded-by-default “How manifest came together” section connects the film to its music, visual, editing, and delivery workflow. The map describes a manual, evolving process; optional tools, proposed export variants, and unfinished Aniflow steps are labeled.
 
 [manifest/workflow.svg](manifest/workflow.svg) is the static source and full-size view. [manifest/workflow-animated.svg](manifest/workflow-animated.svg) adds CSS data pulses to the existing solid connections. Keep the two maps in sync when editing their content. Both are self-contained SVGs with embedded brand shapes and no remote resources or scripts. The page provides a pause control and selects the static version for reduced-motion preferences. Both assets are explicitly included in the build’s publication allowlist.
+
+## passionate — vertical film showcase
+
+The new `/passionate/` route uses a responsive 9:16 screening room, a custom illustrated world and Celeste-inspired vector concept art. The illustrations are website concepts, not approved film stills. Replace with reviewed public derivatives when available. No private sources or masters are published.
+
+Set `youtubeVideoUrl` in `showcase/passionate/config.json` to the approved HTTPS YouTube watch, share, or Shorts URL. Leave it empty until the video is ready to share. The same click-to-load privacy-enhanced player is reused. An unlisted YouTube URL becomes visible to visitors and in public repository history. Confirm credits and rights before enabling the link.
+
+Local preview: after building, open <http://127.0.0.1:8000/passionate/>. The existing root redirect, manifest and pieces routes remain unchanged.

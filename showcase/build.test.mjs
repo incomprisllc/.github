@@ -19,6 +19,7 @@ test("watch and share URLs yield the same embed and direct fallback", () => {
     `https://www.youtube.com/watch?v=${id}&list=ignored`,
     `https://m.youtube.com/watch?v=${id}`,
     `https://youtu.be/${id}?si=discarded`,
+    `https://www.youtube.com/shorts/${id}?si=discarded`,
   ]) {
     const html = renderFilm(template, youtubeVideoId(url));
     assert.ok(html.includes(`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`));
@@ -32,6 +33,7 @@ test("a malformed or untrusted source fails the build", () => {
   for (const url of [
     null, "invalid", "https://www.youtube.com/watch?v=short",
     `https://youtube.com.example/watch?v=${id}`, `https://other@youtu.be/${id}`,
+    `https://youtube.com/shorts/${id}/extra`,
     `http://youtu.be/${id}`, `https://youtu.be:444/${id}`, `https://youtu.be/${id}/extra`,
   ]) {
     assert.throws(() => youtubeVideoId(url), /youtubeVideoUrl/);
@@ -45,12 +47,16 @@ test("the build publishes the workflow, static fallback, and only allowlisted as
   const hasPlayer = Boolean(youtubeVideoId(config.youtubeVideoUrl));
   const piecesConfig = JSON.parse(await readFile(new URL("./pieces/config.json", import.meta.url), "utf8"));
   const piecesId = youtubeVideoId(piecesConfig.youtubeVideoUrl);
+  const passionateConfig = JSON.parse(await readFile(new URL("./passionate/config.json", import.meta.url), "utf8"));
+  const passionateId = youtubeVideoId(passionateConfig.youtubeVideoUrl);
   const expected = [
     "index.html", "assets", "assets/incompris-favicon.ico", "manifest", "manifest/index.html", "manifest/manifest.webp",
     "manifest/showcase.css", "manifest/workflow.svg", "manifest/workflow-animated.svg",
     ...(hasPlayer ? ["manifest/player.js"] : []),
     "pieces", "pieces/index.html", "pieces/pieces.webp", "pieces/pieces.css",
     ...(piecesId ? ["pieces/player.js"] : []),
+    "passionate", "passionate/index.html", "passionate/passionate.css", "passionate/world.svg", "passionate/celeste.svg",
+    ...(passionateId ? ["passionate/player.js"] : []),
   ];
   assert.deepEqual((await readdir(dist, { recursive: true })).sort(), expected.sort());
   const html = await readFile(new URL("manifest/index.html", dist), "utf8");
@@ -79,4 +85,23 @@ test("the build publishes the workflow, static fallback, and only allowlisted as
   const empty = renderFilm(template, null);
   assert.match(empty, /src="\.\/workflow-animated\.svg"/);
   assert.doesNotMatch(empty, /<script|<iframe/i);
+});
+
+test("passionate uses a vertical player and locally hosted art", async () => {
+  const template = await readFile(new URL("./passionate/index.html", import.meta.url), "utf8");
+  const css = await readFile(new URL("./passionate/passionate.css", import.meta.url), "utf8");
+  const empty = renderFilm(template, null, "passionate");
+  assert.match(empty, /Video coming soon/);
+  assert.doesNotMatch(empty, /<script|<iframe|\{\{/i);
+  assert.match(css, /aspect-ratio:9\/16/);
+  assert.match(css, /prefers-reduced-motion/);
+  assert.match(empty, /src="\.\/celeste\.svg"/);
+  const configured = renderFilm(template, id, "passionate");
+  assert.match(configured, /data-film-title="passionate — final film"/);
+  assert.ok(configured.includes("https://www.youtube-nocookie.com/embed/" + id));
+  assert.match(configured, /src="\.\/player\.js"/);
+  for (const name of ["world.svg", "celeste.svg"]) {
+    const source = await readFile(new URL("./passionate/" + name, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /<script\b|<foreignObject\b|\son[a-z]+\s*=|(?:href|src)\s*=\s*["'](?:https?:|\/\/|data:)|@import/i);
+  }
 });

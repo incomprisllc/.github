@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const source = new URL("./manifest/", import.meta.url);
 const piecesSource = new URL("./pieces/", import.meta.url);
+const passionateSource = new URL("./passionate/", import.meta.url);
 const publishRoot = fileURLToPath(new URL("./dist/", import.meta.url));
 
 export function youtubeVideoId(value) {
@@ -18,10 +19,12 @@ export function youtubeVideoId(value) {
       id = url.pathname.slice(1);
     } else if (["youtube.com", "www.youtube.com", "m.youtube.com"].includes(url.hostname) && url.pathname === "/watch") {
       id = url.searchParams.get("v");
+    } else if (["youtube.com", "www.youtube.com", "m.youtube.com"].includes(url.hostname) && url.pathname.startsWith("/shorts/")) {
+      id = url.pathname.slice("/shorts/".length);
     }
   }
   if (!id || !/^[\w-]{11}$/u.test(id)) {
-    throw new Error("Set youtubeVideoUrl to an HTTPS YouTube watch/share URL or leave it empty.");
+    throw new Error("Set youtubeVideoUrl to an HTTPS YouTube watch/share/Shorts URL or leave it empty.");
   }
   return id;
 }
@@ -64,6 +67,8 @@ async function build() {
   const id = youtubeVideoId(config.youtubeVideoUrl);
   const piecesConfig = JSON.parse(await readFile(new URL("config.json", piecesSource), "utf8"));
   const piecesId = youtubeVideoId(piecesConfig.youtubeVideoUrl);
+  const passionateConfig = JSON.parse(await readFile(new URL("config.json", passionateSource), "utf8"));
+  const passionateId = youtubeVideoId(passionateConfig.youtubeVideoUrl);
   const template = await readFile(new URL("index.html", source), "utf8");
   const piecesTemplate = await readFile(new URL("index.html", piecesSource), "utf8");
   const artwork = await readFile(new URL("manifest.webp", source));
@@ -83,10 +88,17 @@ async function build() {
     "pieces/pieces.webp": await readFile(new URL("pieces.webp", piecesSource)),
     "pieces/pieces.css": await readFile(new URL("pieces.css", piecesSource)),
   };
-  if (id || piecesId) {
+  Object.assign(files, {
+    "passionate/index.html": renderFilm(await readFile(new URL("index.html", passionateSource), "utf8"), passionateId, "passionate"),
+    "passionate/passionate.css": await readFile(new URL("passionate.css", passionateSource)),
+    "passionate/world.svg": await readFile(new URL("world.svg", passionateSource)),
+    "passionate/celeste.svg": await readFile(new URL("celeste.svg", passionateSource)),
+  });
+  if (id || piecesId || passionateId) {
     const player = await readFile(new URL("player.js", source));
     if (id) files["manifest/player.js"] = player;
     if (piecesId) files["pieces/player.js"] = player;
+    if (passionateId) files["passionate/player.js"] = player;
   }
 
   await rm(publishRoot, { recursive: true, force: true });
